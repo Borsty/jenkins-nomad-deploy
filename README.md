@@ -182,14 +182,13 @@ other `traefik.` tags in `canary_tags`.
 #### 2. The pipeline: test exactly the canary
 
 `nomadDeploy` ends with the status `awaiting_promotion` as soon as the canaries are healthy, and returns their
-addresses in `canaries`. This example tests with the [Apidog plugin](https://github.com/Borsty/jenkins-apidog):
+addresses in `canaries`. Any test that takes an address works:
 
 ```groovy
 def shop
 
 pipeline {
   agent any
-  tools { nodejs 'node22' }   // for the Apidog CLI
   stages {
     stage('Deploy canary') {
       steps {
@@ -201,10 +200,7 @@ pipeline {
     stage('Test canary') {
       when { expression { shop.status == 'awaiting_promotion' } }
       steps {
-        script {
-          apidogRun suite: '981', project: '373200', environment: '521846',
-                    envVars: [baseUrl: "http://${shop.canaries[0].ports.http}"]
-        }
+        sh "./smoke-test.sh http://${shop.canaries[0].ports.http}"
       }
       post {
         unsuccessful {
@@ -221,9 +217,6 @@ pipeline {
   }
 }
 ```
-
-In Apidog, the requests have to use `{{baseUrl}}` as their base URL. Any other test works too, for example
-`sh "./smoke-test.sh http://${shop.canaries[0].ports.http}"`.
 
 `canaries` is a list with one entry per healthy canary:
 
@@ -303,6 +296,15 @@ Each entry of `canaries` is a map:
 
 With `detach`, `successful` only means that the job is registered. A failed rollout fails the step, which then returns
 nothing.
+
+## Works well with
+
+Optional, this plugin needs none of them:
+
+- [Apidog](https://github.com/Borsty/jenkins-apidog) tests a canary, if the requests use `{{baseUrl}}` as their base URL:
+  `apidogRun suite: '981', project: '373200', environment: '521846', envVars: [baseUrl: "http://${shop.canaries[0].ports.http}"]`
+- [Docker Build](https://github.com/Borsty/jenkins-docker-build) returns the image with its digest, so that Nomad runs exactly this one:
+  `vars: [image: dockerBuild('shop/checkout').ref]`
 
 ## Good to know
 
