@@ -4,6 +4,9 @@ on:
     tags: ['v*']
 permissions:
   contents: write
+env:
+  # Maven Central sometimes answers 429 (too many requests)
+  MAVEN_ARGS: -Daether.transport.http.retryHandler.count=6 -Daether.transport.http.retryHandler.interval=10000
 jobs:
   release:
     runs-on: ubuntu-latest
