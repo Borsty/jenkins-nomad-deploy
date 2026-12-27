@@ -1,0 +1,23 @@
+name: Release notes
+# Changes of the changelog also reach releases that already exist
+on:
+  push:
+    branches: [main]
+    paths: [CHANGELOG.md]
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Update the releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for tag in $(gh release list --limit 100 --json tagName --jq '.[].tagName'); do
+            awk -v tag="$tag" '/^## /{p = $2 == tag; next} p' CHANGELOG.md > notes.md
+            if grep -q '^- ' notes.md; then
+              gh release edit "$tag" --notes-file notes.md
+            fi
+          done
