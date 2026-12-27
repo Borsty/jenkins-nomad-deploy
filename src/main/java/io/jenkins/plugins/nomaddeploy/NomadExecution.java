@@ -16,9 +16,15 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.jenkinsci.plugins.workflow.steps.StepContext;
 import org.jenkinsci.plugins.workflow.steps.StepExecution;
+import org.kohsuke.accmod.Restricted;
+import org.kohsuke.accmod.restrictions.NoExternalUse;
 
-/** Runs a step in a background thread and goes on watching the rollout after a Jenkins restart. */
-class NomadExecution extends StepExecution {
+/**
+ * Runs a step in a background thread and goes on watching the rollout after a Jenkins restart.
+ * Public because Jenkins calls the terminator by reflection.
+ */
+@Restricted(NoExternalUse.class)
+public class NomadExecution extends StepExecution {
     private static final long serialVersionUID = 1L;
     private static final Logger LOGGER = Logger.getLogger(NomadExecution.class.getName());
     private static final Set<NomadExecution> ACTIVE = ConcurrentHashMap.newKeySet();
