@@ -9,6 +9,9 @@
   <f:entry title="ACL token" field="credentialsId">
     <f:select/>
   </f:entry>
+  <f:entry title="Variables for every deployment" field="vars">
+    <f:repeatableProperty field="vars" header="Variable" add="Add variable"/>
+  </f:entry>
   <f:advanced>
     <f:entry title="Default namespace" field="namespace">
       <f:textbox placeholder="default"/>

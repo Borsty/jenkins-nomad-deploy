@@ -1,0 +1,29 @@
+.nomad-status .jenkins-table {
+  font-variant-numeric: tabular-nums;
+}
+
+.nomad-variable {
+  margin-right: 0.5rem;
+}
+
+.nomad-usage__bar {
+  display: block;
+  width: 100%;
+  min-width: 6rem;
+  height: 6px;
+  margin: 0.25rem 0;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--accent-color) 20%, transparent);
+  fill: var(--accent-color);
+}
+
+.nomad-usage--high .nomad-usage__bar {
+  background: color-mix(in srgb, var(--warning-color) 20%, transparent);
+  fill: var(--warning-color);
+}
+
+.nomad-usage__text {
+  color: var(--text-color-secondary);
+  font-size: var(--font-size-xs, 0.75rem);
+  white-space: nowrap;
+}

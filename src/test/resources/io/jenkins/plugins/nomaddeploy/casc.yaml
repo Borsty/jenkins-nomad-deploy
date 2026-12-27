@@ -5,3 +5,6 @@ unclassified:
         address: "https://nomad.example.com:4646"
         credentialsId: "nomad-prod"
         namespace: "web"
+        vars:
+          - name: "spring_profile"
+            value: "prod"

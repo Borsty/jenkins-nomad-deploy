@@ -103,11 +103,33 @@ public abstract class JobFileStep extends NomadStep {
             return NomadClient.parseJson(text);
         }
         HclVariables.checkDeclared(text, variables.keySet());
+        String fileVariables = readVarFiles(workspace);
+        clusterDefaults(session, text, fileVariables).forEach(variables::putIfAbsent);
         try {
-            return session.client.parseHcl(text, readVarFiles(workspace) + HclVariables.render(variables));
+            return session.client.parseHcl(text, fileVariables + HclVariables.render(variables));
         } catch (NomadException e) {
             throw new AbortException(jobFile + ": " + session.mask(e.getMessage()));
         }
+    }
+
+    /** The variables of the cluster that the job declares and the step does not set itself. */
+    private Map<String, String> clusterDefaults(NomadSession session, String jobFileText, String fileVariables)
+            throws AbortException {
+        Map<String, String> defaults = new LinkedHashMap<>();
+        for (Map.Entry<String, String> variable : clusterVariables().entrySet()) {
+            String name = variable.getKey();
+            if (!HclVariables.isDeclared(jobFileText, name)) {
+                session.log("The job file declares no variable \"" + name + "\", ignoring the one of the cluster");
+            } else if (vars.containsKey(name)
+                    || secretVars.containsKey(name)
+                    || HclVariables.isSet(fileVariables, name)) {
+                session.log("The step overrides the cluster variable \"" + name + "\"");
+            } else {
+                session.log("Cluster variable " + name + " = " + variable.getValue());
+                defaults.put(name, variable.getValue());
+            }
+        }
+        return defaults;
     }
 
     private String readVarFiles(FilePath workspace) throws Exception {

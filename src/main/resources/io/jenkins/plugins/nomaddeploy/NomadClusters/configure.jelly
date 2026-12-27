@@ -1,0 +1,16 @@
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:f="/lib/form" xmlns:l="/lib/layout" xmlns:st="jelly:stapler">
+  <l:settings-subpage permission="${app.ADMINISTER}" includeBreadcrumb="true">
+    <f:form method="post" name="config" action="configSubmit" class="jenkins-form">
+      <j:set var="instance" value="${it.configuration}"/>
+      <j:set var="descriptor" value="${instance.descriptor}"/>
+      <f:entry field="clusters">
+        <f:repeatableProperty field="clusters" header="Nomad cluster" add="Add cluster"/>
+      </f:entry>
+      <f:bottomButtonBar>
+        <f:submit value="Save"/>
+      </f:bottomButtonBar>
+    </f:form>
+    <st:adjunct includes="lib.form.confirm"/>
+  </l:settings-subpage>
+</j:jelly>

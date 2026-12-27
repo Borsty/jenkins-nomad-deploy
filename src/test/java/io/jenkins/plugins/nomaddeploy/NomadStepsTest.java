@@ -153,12 +153,36 @@ class NomadStepsTest {
     }
 
     @Test
+    void clusterVariablesAreDefaultsForEveryJob() throws Exception {
+        NomadCluster cluster = new NomadCluster("vars", nomad.url());
+        cluster.setVars(List.of(
+                new ClusterVariable("image", "web:default"),
+                new ClusterVariable("pw", "from-cluster"),
+                new ClusterVariable("spring_profile", "prod")));
+        NomadConfiguration.get().setClusters(List.of(cluster));
+
+        WorkflowRun b = run(Result.SUCCESS, "nomadPlan jobFile: 'web.nomad.hcl', vars: [image: 'web:2']");
+        j.assertLogContains("The step overrides the cluster variable \"image\"", b);
+        j.assertLogContains("Cluster variable pw = from-cluster", b);
+        j.assertLogContains("declares no variable \"spring_profile\", ignoring", b);
+        run(
+                Result.SUCCESS,
+                "writeFile file: 'v.hcl', text: 'image = \"web:3\"'\n nomadPlan jobFile: 'web.nomad.hcl', varFiles: ['v.hcl']");
+        run(Result.SUCCESS, "writeFile file: 'j.json', text: '{\"ID\":\"web\"}'\n nomadPlan 'j.json'");
+
+        List<String> parsed = nomad.bodies("/v1/jobs/parse");
+        assertEquals(2, parsed.size());
+        assertTrue(parsed.get(0).contains("\"image = \\\"web:2\\\"\\npw = \\\"from-cluster\\\"\\n\""), parsed.get(0));
+        assertTrue(parsed.get(1).contains("\"image = \\\"web:3\\\"\\npw = \\\"from-cluster\\\"\\n\""), parsed.get(1));
+    }
+
+    @Test
     void userErrorsAreClear() throws Exception {
         j.assertLogContains(
                 "declares no variable \"imge\"",
                 run(Result.FAILURE, "nomadPlan jobFile: 'web.nomad.hcl', vars: [imge: 'x']"));
         j.assertLogContains(
-                "No Nomad cluster named \"prod\". Configured in Manage Jenkins » System: [test]",
+                "No Nomad cluster named \"prod\". Configured in Manage Jenkins » Nomad clusters: [test]",
                 run(Result.FAILURE, "nomadPlan jobFile: 'web.nomad.hcl', cluster: 'prod'"));
         j.assertLogContains(
                 "Pass either cluster or address",

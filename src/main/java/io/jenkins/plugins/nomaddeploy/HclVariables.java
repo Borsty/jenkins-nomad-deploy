@@ -15,7 +15,7 @@ final class HclVariables {
     static String render(Map<String, ?> vars) throws AbortException {
         StringBuilder out = new StringBuilder();
         for (Map.Entry<String, ?> e : vars.entrySet()) {
-            if (!NAME.matcher(e.getKey()).matches()) {
+            if (!isName(e.getKey())) {
                 throw new AbortException("Not a valid HCL variable name: " + e.getKey());
             }
             out.append(e.getKey()).append(" = ").append(value(e.getValue())).append('\n');
@@ -26,12 +26,27 @@ final class HclVariables {
     /** Nomad's API silently ignores undeclared variables, so a typo would deploy the default value. */
     static void checkDeclared(String jobFile, Collection<String> names) throws AbortException {
         for (String name : names) {
-            if (!Pattern.compile("(?m)^\\s*variable\\s+\"?" + Pattern.quote(name) + "\"?\\s*\\{")
-                    .matcher(jobFile)
-                    .find()) {
+            if (!isDeclared(jobFile, name)) {
                 throw new AbortException("The job file declares no variable \"" + name + "\"");
             }
         }
+    }
+
+    static boolean isDeclared(String jobFile, String name) {
+        return Pattern.compile("(?m)^\\s*variable\\s+\"?" + Pattern.quote(name) + "\"?\\s*\\{")
+                .matcher(jobFile)
+                .find();
+    }
+
+    /** Whether a variables file sets the variable; indented lines belong to a map. */
+    static boolean isSet(String variablesFile, String name) {
+        return Pattern.compile("(?m)^" + Pattern.quote(name) + "\\s*=")
+                .matcher(variablesFile)
+                .find();
+    }
+
+    static boolean isName(String name) {
+        return NAME.matcher(name).matches();
     }
 
     private static String value(Object o) {

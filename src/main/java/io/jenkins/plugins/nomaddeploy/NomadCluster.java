@@ -4,6 +4,7 @@ import com.cloudbees.plugins.credentials.CredentialsMatchers;
 import com.cloudbees.plugins.credentials.CredentialsProvider;
 import com.cloudbees.plugins.credentials.common.StandardListBoxModel;
 import com.cloudbees.plugins.credentials.domains.URIRequirementBuilder;
+import hudson.AbortException;
 import hudson.Extension;
 import hudson.Util;
 import hudson.model.AbstractDescribableImpl;
@@ -14,7 +15,10 @@ import hudson.util.ListBoxModel;
 import hudson.util.Secret;
 import java.io.IOException;
 import java.net.URI;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import jenkins.model.Jenkins;
 import org.jenkinsci.Symbol;
 import org.jenkinsci.plugins.plaincredentials.StringCredentials;
@@ -31,6 +35,7 @@ public class NomadCluster extends AbstractDescribableImpl<NomadCluster> {
     private String namespace;
     private String region;
     private String caCertificate;
+    private List<ClusterVariable> vars = new ArrayList<>();
 
     @DataBoundConstructor
     public NomadCluster(String name, String address) {
@@ -80,6 +85,41 @@ public class NomadCluster extends AbstractDescribableImpl<NomadCluster> {
     @DataBoundSetter
     public void setCaCertificate(String caCertificate) {
         this.caCertificate = Util.fixEmptyAndTrim(caCertificate);
+    }
+
+    public List<ClusterVariable> getVars() {
+        return vars == null ? List.of() : List.copyOf(vars); // null in configurations saved before 0.3
+    }
+
+    /** HCL variables for every deployment to this cluster. */
+    @DataBoundSetter
+    public void setVars(List<ClusterVariable> vars) {
+        this.vars = vars == null ? new ArrayList<>() : new ArrayList<>(vars);
+    }
+
+    Map<String, String> variables() {
+        Map<String, String> variables = new LinkedHashMap<>();
+        getVars().forEach(variable -> variables.put(variable.getName(), variable.getValue()));
+        return variables;
+    }
+
+    /** The ACL token for requests outside of a job, {@code null} without ACLs. */
+    Secret findTokenForController() throws AbortException {
+        if (credentialsId == null) {
+            return null;
+        }
+        StringCredentials credentials = CredentialsMatchers.firstOrNull(
+                CredentialsProvider.lookupCredentialsInItemGroup(
+                        StringCredentials.class,
+                        Jenkins.get(),
+                        ACL.SYSTEM2,
+                        URIRequirementBuilder.fromUri(address).build()),
+                CredentialsMatchers.withId(credentialsId));
+        if (credentials == null) {
+            throw new AbortException("No global secret text credentials \"" + credentialsId
+                    + "\"; those in a folder only work in its jobs");
+        }
+        return Secret.fromString(credentials.getSecret().getPlainText().strip());
     }
 
     static boolean isHttpUrl(String address) {
@@ -141,28 +181,17 @@ public class NomadCluster extends AbstractDescribableImpl<NomadCluster> {
             if (!isHttpUrl(address.trim())) {
                 return FormValidation.error("The address is not an http(s) URL");
             }
-            Secret token = null;
-            if (Util.fixEmpty(credentialsId) != null) {
-                StringCredentials credentials = CredentialsMatchers.firstOrNull(
-                        CredentialsProvider.lookupCredentialsInItemGroup(
-                                StringCredentials.class,
-                                Jenkins.get(),
-                                ACL.SYSTEM2,
-                                URIRequirementBuilder.fromUri(address).build()),
-                        CredentialsMatchers.withId(credentialsId));
-                if (credentials == null) {
-                    return FormValidation.error("No secret text credentials with this ID");
-                }
-                token = credentials.getSecret();
-            }
             NomadCluster cluster = new NomadCluster("test", address);
+            cluster.setCredentialsId(credentialsId);
             cluster.setNamespace(namespace);
             cluster.setRegion(region);
             cluster.setCaCertificate(caCertificate);
-            NomadClient client = new NomadClient(HttpCall::send, cluster, token);
             try {
+                NomadClient client = new NomadClient(HttpCall::send, cluster, cluster.findTokenForController());
                 return FormValidation.ok(
                         "Connected, %d job(s) in namespace %s", client.jobCount(), client.getNamespace());
+            } catch (AbortException e) {
+                return FormValidation.error(e.getMessage());
             } catch (IOException e) {
                 return FormValidation.error("No connection from the controller: " + e);
             } catch (InterruptedException e) {

@@ -1,0 +1,51 @@
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:f="/lib/form" xmlns:l="/lib/layout" xmlns:st="jelly:stapler">
+  <j:choose>
+    <j:when test="${it.error != null}">
+      <div class="jenkins-alert jenkins-alert-danger">No connection from the controller: ${it.error}</div>
+      <p>Deployments connect from their agent and may still work.</p>
+    </j:when>
+    <j:otherwise>
+      <j:if test="${it.leader.isEmpty()}">
+        <div class="jenkins-alert jenkins-alert-danger">The Nomad servers have no leader; nothing can be deployed</div>
+      </j:if>
+      <j:forEach var="p" items="${it.problems}"><div class="jenkins-alert jenkins-alert-warning">${p}</div></j:forEach>
+      <p>
+        Nomad ${it.versions} · leader ${it.leader} · ${it.readyNodes} of ${it.nodes.size()} nodes ready · jobs: ${it.jobs}
+      </p>
+      <j:if test="${!it.nodes.isEmpty()}">
+        <table class="jenkins-table">
+          <thead>
+            <tr>
+              <th>Node</th><th>Status</th><th>Allocations</th>
+              <j:forEach var="total" items="${it.totals.entrySet()}"><th>${total.key}</th></j:forEach>
+            </tr>
+          </thead>
+          <tbody>
+            <j:forEach var="n" items="${it.nodes}">
+              <tr>
+                <td>${n.name} (${n.datacenter})</td>
+                <td><l:icon src="${n.available ? 'symbol-status-blue' : n.ready ? 'symbol-status-yellow' : 'symbol-status-red'}" class="icon-sm"/>${' '}${n.label}</td>
+                <td>${n.allocations}</td>
+                <j:set var="usage" value="${n.reservedCpu}"/><st:include page="usage.jelly"/>
+                <j:set var="usage" value="${n.usedCpu}"/><st:include page="usage.jelly"/>
+                <j:set var="usage" value="${n.reservedMemory}"/><st:include page="usage.jelly"/>
+                <j:set var="usage" value="${n.usedMemory}"/><st:include page="usage.jelly"/>
+              </tr>
+            </j:forEach>
+          </tbody>
+          <j:if test="${it.nodes.size() gt 1}">
+            <tfoot>
+              <tr>
+                <th>All ready nodes</th><td/><td>${it.allocations}</td>
+                <j:forEach var="total" items="${it.totals.entrySet()}">
+                  <j:set var="usage" value="${total.value}"/><st:include page="usage.jelly"/>
+                </j:forEach>
+              </tr>
+            </tfoot>
+          </j:if>
+        </table>
+      </j:if>
+    </j:otherwise>
+  </j:choose>
+</j:jelly>

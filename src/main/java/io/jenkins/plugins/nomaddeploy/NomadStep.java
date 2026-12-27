@@ -108,7 +108,7 @@ public abstract class NomadStep extends Step implements Serializable {
         NomadCluster c = NomadCluster.find(clusters, cluster);
         if (c == null) {
             throw new AbortException((cluster == null ? "Pass cluster" : "No Nomad cluster named \"" + cluster + "\"")
-                    + ". Configured in Manage Jenkins » System: "
+                    + ". Configured in Manage Jenkins » Nomad clusters: "
                     + clusters.stream().map(NomadCluster::getName).collect(Collectors.joining(", ", "[", "]")));
         }
         return c;
@@ -129,6 +129,11 @@ public abstract class NomadStep extends Step implements Serializable {
 
     String clusterName() throws AbortException {
         return resolve().getName();
+    }
+
+    /** HCL variables the administrator set for the cluster. */
+    Map<String, String> clusterVariables() throws AbortException {
+        return resolve().variables();
     }
 
     NomadClient createClient(StepContext context) throws Exception {

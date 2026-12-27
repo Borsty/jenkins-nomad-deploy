@@ -91,7 +91,30 @@ class NomadClient {
     }
 
     int jobCount() throws IOException, InterruptedException {
-        return get("/v1/jobs").size();
+        return jobs().size();
+    }
+
+    JsonNode jobs() throws IOException, InterruptedException {
+        return get("/v1/jobs");
+    }
+
+    /** Address of the leading server; empty without one. */
+    String leader() throws IOException, InterruptedException {
+        return get("/v1/status/leader").asText();
+    }
+
+    JsonNode nodes() throws IOException, InterruptedException {
+        return get("/v1/nodes?resources=true");
+    }
+
+    /** Allocations that occupy resources. */
+    JsonNode activeAllocations() throws IOException, InterruptedException {
+        String filter = "ClientStatus == \"running\" or ClientStatus == \"pending\"";
+        return get("/v1/allocations?resources=true&task_states=false&filter=" + encode(filter));
+    }
+
+    JsonNode nodeStats(String nodeId) throws IOException, InterruptedException {
+        return get("/v1/client/stats?node_id=" + encode(nodeId));
     }
 
     /** Allocations Nomad could not place yet. */

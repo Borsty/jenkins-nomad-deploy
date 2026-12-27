@@ -1,8 +1,4 @@
 <?jelly escape-by-default='true'?>
 <j:jelly xmlns:j="jelly:core" xmlns:f="/lib/form" xmlns:l="/lib/layout" xmlns:st="jelly:stapler">
-  <f:section title="Nomad clusters">
-    <f:entry field="clusters">
-      <f:repeatableProperty field="clusters" header="Nomad cluster" add="Add cluster"/>
-    </f:entry>
-  </f:section>
+  <!-- Empty on purpose: Configuration as Code only knows configurations with a view. See NomadClusters/configure.jelly -->
 </j:jelly>

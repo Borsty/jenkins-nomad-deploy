@@ -1,0 +1,13 @@
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:f="/lib/form" xmlns:l="/lib/layout" xmlns:st="jelly:stapler">
+  <j:choose>
+    <j:when test="${usage == null}"><td>–</td></j:when>
+    <j:otherwise>
+      <td class="${usage.high ? 'nomad-usage nomad-usage--high' : 'nomad-usage'}">
+        <div><j:if test="${usage.high}"><l:icon src="symbol-warning" class="icon-sm"/>${' '}</j:if><b>${usage.percent} %</b></div>
+        <svg class="nomad-usage__bar" aria-hidden="true"><rect width="${usage.barPercent}%" height="100%" rx="3"/></svg>
+        <div class="nomad-usage__text">${usage.text}</div>
+      </td>
+    </j:otherwise>
+  </j:choose>
+</j:jelly>
