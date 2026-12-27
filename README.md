@@ -13,6 +13,8 @@ It uses the Nomad HTTP API. No `nomad` binary is needed on the agent.
 
 ![Build page](docs/build.png)
 
+More screenshots: [details of all deployments](docs/nomad.png), [a failed deploy in the Pipeline Graph View](docs/graph.png)
+
 ## Setup
 
 1. Create a *Secret text* credential with a Nomad ACL token (not needed without ACLs). The token needs the namespace
