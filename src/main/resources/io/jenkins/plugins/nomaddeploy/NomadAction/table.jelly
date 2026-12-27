@@ -1,5 +1,6 @@
 <?jelly escape-by-default='true'?>
 <j:jelly xmlns:j="jelly:core" xmlns:f="/lib/form" xmlns:l="/lib/layout" xmlns:st="jelly:stapler">
+  <link rel="stylesheet" href="${resURL}/plugin/nomad-deploy/status.css" type="text/css"/>
   <table class="jenkins-table jenkins-table--auto-width">
     <thead>
       <tr><th>Job</th><th>Step</th><th>Cluster</th><th>Version</th><th>Status</th><th>Duration</th></tr>
@@ -14,7 +15,7 @@
           <td>${r.action}</td>
           <td>${r.cluster}</td>
           <td>${r.version}</td>
-          <td><l:icon src="${r.status.icon}" class="icon-sm"/>${' '}${r.status.label}</td>
+          <td class="nomad-status-label"><l:icon src="${r.status.icon}" class="icon-sm"/>${' '}${r.status.label}</td>
           <td>${r.duration}</td>
         </tr>
       </j:forEach>

@@ -53,7 +53,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-.nomad-node-status {
+.nomad-node-status,
+.nomad-status-label {
   white-space: nowrap;
 }
 
