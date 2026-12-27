@@ -249,8 +249,39 @@ In Apidog, the requests have to use `{{baseUrl}}` as their base URL. Any other t
 | `waitForCompletion` | deploy | Batch jobs: wait until they are done |
 | `detach` | deploy | Only register the job |
 
-All steps return a map with `status` (`successful`, `planned`, `awaiting_promotion`), `jobId`, `namespace`, `version`,
-`deploymentId`, `changed`, `changes`, `canaries`, `url` and `durationMillis`. A failed rollout fails the step.
+### Return value
+
+```groovy
+def shop = nomadDeploy jobFile: 'shop.nomad.hcl', cluster: 'production'
+echo "${shop.jobId} version ${shop.version}: ${shop.status}, ${shop.url}"
+```
+
+All four steps return the same map:
+
+| Key | Type | | Example |
+|---|---|---|---|
+| `status` | String | `successful`, `awaiting_promotion` (only `nomadDeploy`) or `planned` (only `nomadPlan`) | `successful` |
+| `jobId` | String | ID of the job | `shop` |
+| `namespace` | String | Namespace of the job | `default` |
+| `version` | Number | Version of the job in Nomad; `-1` after `nomadPlan` | `12` |
+| `deploymentId` | String | ID of the deployment, for `nomadPromote`. Empty if there is none: `nomadPlan`, `detach`, batch and system jobs | `5f0c2a7e-…` |
+| `changed` | Boolean | Whether the plan found a difference; always `true` after `nomadPromote` and `nomadRollback` | `true` |
+| `changes` | Number | Changed fields in the plan; `0` for a new job, `nomadPromote` and `nomadRollback` | `3` |
+| `canaries` | List | The healthy canaries if `status` is `awaiting_promotion`, else empty | see below |
+| `url` | String | Link to the job in the Nomad UI | `https://nomad.example.com/ui/jobs/…` |
+| `durationMillis` | Number | Duration of the step | `48211` |
+
+Each entry of `canaries` is a map:
+
+| Key | Type | | Example |
+|---|---|---|---|
+| `allocation` | String | ID of the allocation | `47c791c0-…` |
+| `group` | String | Task group | `web` |
+| `node` | String | Name of the Nomad client | `node-1` |
+| `ports` | Map | Label of the port to its address | `[http: '10.0.0.5:21410']` |
+
+With `detach`, `successful` only means that the job is registered. A failed rollout fails the step, which then returns
+nothing.
 
 ## Good to know
 
