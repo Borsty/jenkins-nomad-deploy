@@ -40,9 +40,11 @@ public final class NodeStatus {
         return node.path("Status").asText().equals("ready");
     }
 
-    /** Ready, and Nomad may place new allocations on it. */
-    public boolean isAvailable() {
-        return isReady() && !isDraining() && isEligible();
+    public String getIcon() {
+        if (!isReady()) {
+            return "symbol-status-red";
+        }
+        return isDraining() || !isEligible() ? "symbol-status-yellow" : "symbol-status-blue";
     }
 
     public String getLabel() {

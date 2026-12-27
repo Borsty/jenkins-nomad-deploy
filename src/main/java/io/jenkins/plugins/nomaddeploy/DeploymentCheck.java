@@ -45,6 +45,7 @@ class DeploymentCheck implements RolloutCheck {
             session.client.promote(session.state.deploymentId);
             return Optional.empty();
         }
+        session.setCanaries(Canaries.find(session.client, session.state.deploymentId));
         session.record.setMessage("Canaries are healthy; continue with nomadPromote or nomadRollback");
         return Optional.of(NomadRecord.Status.AWAITING_PROMOTION);
     }

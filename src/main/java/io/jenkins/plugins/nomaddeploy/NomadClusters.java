@@ -7,6 +7,7 @@ import hudson.util.HttpResponses;
 import jakarta.servlet.ServletException;
 import java.util.List;
 import jenkins.model.Jenkins;
+import net.sf.json.JSONObject;
 import org.kohsuke.accmod.Restricted;
 import org.kohsuke.accmod.restrictions.NoExternalUse;
 import org.kohsuke.stapler.HttpResponse;
@@ -64,8 +65,10 @@ public class NomadClusters extends ManagementLink {
     @RequirePOST
     public HttpResponse doConfigSubmit(StaplerRequest2 req) throws ServletException, Descriptor.FormException {
         Jenkins.get().checkPermission(Jenkins.ADMINISTER);
-        Object clusters = req.getSubmittedForm().get("clusters"); // missing when the last cluster was removed
+        JSONObject form = req.getSubmittedForm();
+        Object clusters = form.get("clusters"); // missing when the last cluster was removed
         getConfiguration().setClusters(req.bindJSONToList(NomadCluster.class, clusters));
+        getConfiguration().setShowInMenu(form.optBoolean("showInMenu"));
         return HttpResponses.redirectTo(".");
     }
 }

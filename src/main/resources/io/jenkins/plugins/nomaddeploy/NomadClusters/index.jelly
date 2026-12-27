@@ -1,6 +1,6 @@
 <?jelly escape-by-default='true'?>
 <j:jelly xmlns:j="jelly:core" xmlns:f="/lib/form" xmlns:l="/lib/layout" xmlns:st="jelly:stapler">
-  <l:settings-subpage permission="${app.ADMINISTER}" includeBreadcrumb="true" header="${null}">
+  <l:settings-subpage permission="${app.ADMINISTER}" header="${null}">
     <link rel="stylesheet" href="${resURL}/plugin/nomad-deploy/status.css" type="text/css"/>
     <script src="${resURL}/plugin/nomad-deploy/status.js" type="text/javascript"/>
     <l:app-bar title="${it.displayName}">
@@ -13,13 +13,15 @@
       <p>No cluster yet. Add one under <a href="${rootURL}/manage/${it.urlName}/configure">Configure</a>.</p>
     </j:if>
     <j:forEach var="cluster" items="${it.clusters}">
-      <section class="jenkins-section">
-        <h2 class="jenkins-section__title">${cluster.name}</h2>
-        <p><a href="${cluster.address}" target="_blank" rel="noopener noreferrer">${cluster.address}</a></p>
+      <section class="nomad-cluster">
+        <div class="nomad-heading">
+          <h2>${cluster.name}</h2>
+          <a href="${cluster.address}" target="_blank" rel="noopener noreferrer">${cluster.address}</a>
+        </div>
         <j:if test="${!cluster.vars.isEmpty()}">
-          <p>
-            Variables for every deployment:
-            <j:forEach var="v" items="${cluster.vars}"><code class="nomad-variable">${v.name} = ${v.value}</code>${' '}</j:forEach>
+          <p class="nomad-variables">
+            <span class="nomad-secondary">Variables for every deployment</span>
+            <j:forEach var="v" items="${cluster.vars}"><code>${v.name} = ${v.value}</code></j:forEach>
           </p>
         </j:if>
         <div class="nomad-status" data-url="${rootURL}/manage/${it.urlName}/status" data-cluster="${cluster.name}">

@@ -110,12 +110,20 @@ class NomadStepsTest {
     void canaryIsTestedThenPromoted() throws Exception {
         nomad.on("/v1/deployment/d1", FakeNomad.deployment("running", "needs promotion", 1, 1, false));
         nomad.on("/v1/deployment/promote/d1", "{\"EvalID\":\"e1\"}");
+        nomad.on("/v1/deployment/allocations/d1", """
+                [{"ID":"old","ClientStatus":"running","DeploymentStatus":{"Canary":false,"Healthy":true}},
+                 {"ID":"dead","ClientStatus":"failed","DeploymentStatus":{"Canary":true,"Healthy":false}},
+                 {"ID":"new","ClientStatus":"running","DeploymentStatus":{"Canary":true,"Healthy":true}}]""");
+        nomad.on("/v1/allocation/new", """
+                {"ID":"new","TaskGroup":"app","NodeName":"n1","AllocatedResources":{"Shared":{"Ports":[
+                  {"Label":"http","Value":23412,"To":8080,"HostIP":"10.0.0.5"},
+                  {"Label":"admin","Value":23413,"To":0,"HostIP":"fd00::5"}]}}}""");
         WorkflowJob job = j.createProject(WorkflowJob.class);
         job.setDefinition(new CpsFlowDefinition("""
                 node {
                   writeFile file: 'j.hcl', text: 'job "web" {}'
                   def r = nomadDeploy 'j.hcl'
-                  echo "status=${r.status}"
+                  echo "status=${r.status} at ${r.canaries*.ports}"
                   semaphoreless = true
                   nomadPromote r.deploymentId
                 }""".replace("  semaphoreless = true\n", ""), true));
@@ -123,7 +131,7 @@ class NomadStepsTest {
         j.waitForMessage("Promoted the canaries of web", b);
         nomad.on("/v1/deployment/d1", FakeNomad.deployment("successful", "done", 2, 1, true));
         j.assertBuildStatusSuccess(j.waitForCompletion(b));
-        j.assertLogContains("status=awaiting_promotion", b);
+        j.assertLogContains("status=awaiting_promotion at [[http:10.0.0.5:23412, admin:[fd00::5]:23413]]", b);
         assertEquals(1, nomad.bodies("/v1/deployment/promote/d1").size());
     }
 

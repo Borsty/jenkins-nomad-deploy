@@ -9,6 +9,7 @@ import java.util.List;
 import jenkins.model.Jenkins;
 import org.htmlunit.HttpMethod;
 import org.htmlunit.WebRequest;
+import org.htmlunit.html.HtmlPage;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -83,16 +84,19 @@ class NomadClustersTest {
     @Test
     void showsTheStatus() throws Exception {
         String html = status("prod");
-        assertTrue(html.contains("leader 10.0.0.1:4647") && html.contains("1 of 2 nodes ready"), html);
+        assertTrue(html.contains("10.0.0.1:4647") && html.contains("1 of 2"), html);
+        assertTrue(html.contains("<svg class=\"icon-sm\"") && !html.contains("<img"), "icons: " + html);
         assertTrue(html.contains("node-1") && html.contains("width=\"40%\""), html);
         assertTrue(j.createWebClient()
                 .goTo("manage")
                 .asNormalizedText()
                 .contains("Status and load of the Nomad clusters"));
-        assertTrue(j.createWebClient()
-                .goTo("manage/nomad-clusters")
-                .asNormalizedText()
-                .contains(nomad.url()));
+        HtmlPage page = j.createWebClient().goTo("manage/nomad-clusters");
+        assertTrue(page.asNormalizedText().contains(nomad.url()));
+        long breadcrumbs = page.querySelectorAll(".jenkins-breadcrumbs__list-item").stream()
+                .filter(item -> item.getTextContent().contains("Nomad clusters"))
+                .count();
+        assertEquals(1, breadcrumbs);
     }
 
     @Test
@@ -118,6 +122,19 @@ class NomadClustersTest {
     }
 
     @Test
+    void menuItemIsOptional() throws Exception {
+        String link = "/manage/nomad-clusters\"";
+        assertFalse(j.createWebClient()
+                .goTo("")
+                .getWebResponse()
+                .getContentAsString()
+                .contains(link));
+        NomadConfiguration.get().setShowInMenu(true);
+        String html = j.createWebClient().goTo("").getWebResponse().getContentAsString();
+        assertTrue(html.contains(j.contextPath + link), html);
+    }
+
+    @Test
     void onlyForAdministrators() throws Exception {
         j.jenkins.setSecurityRealm(j.createDummySecurityRealm());
         j.jenkins.setAuthorizationStrategy(
@@ -130,5 +147,7 @@ class NomadClustersTest {
             assertEquals(403, client.getPage(request).getWebResponse().getStatusCode(), page);
         }
         assertTrue(nomad.requests.isEmpty());
+        NomadConfiguration.get().setShowInMenu(true);
+        assertFalse(client.goTo("").asNormalizedText().contains("Nomad clusters"));
     }
 }

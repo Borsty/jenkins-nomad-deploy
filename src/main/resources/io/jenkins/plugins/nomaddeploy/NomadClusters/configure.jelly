@@ -1,9 +1,12 @@
 <?jelly escape-by-default='true'?>
 <j:jelly xmlns:j="jelly:core" xmlns:f="/lib/form" xmlns:l="/lib/layout" xmlns:st="jelly:stapler">
-  <l:settings-subpage permission="${app.ADMINISTER}" includeBreadcrumb="true">
+  <l:settings-subpage permission="${app.ADMINISTER}">
     <f:form method="post" name="config" action="configSubmit" class="jenkins-form">
       <j:set var="instance" value="${it.configuration}"/>
       <j:set var="descriptor" value="${instance.descriptor}"/>
+      <f:entry field="showInMenu">
+        <f:checkbox title="Show the status page in the Jenkins menu bar"/>
+      </f:entry>
       <f:entry field="clusters">
         <f:repeatableProperty field="clusters" header="Nomad cluster" add="Add cluster"/>
       </f:entry>

@@ -150,6 +150,10 @@ class NomadClient {
         return get("/v1/deployment/allocations/" + encode(id));
     }
 
+    JsonNode allocation(String id) throws IOException, InterruptedException {
+        return get("/v1/allocation/" + encode(id));
+    }
+
     String stderrTail(String allocationId, String task, int bytes) throws IOException, InterruptedException {
         String query = "?type=stderr&plain=true&origin=end&offset=" + bytes + "&task=" + encode(task);
         return send("/v1/client/fs/logs/" + encode(allocationId) + query, null);

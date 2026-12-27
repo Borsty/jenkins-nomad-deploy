@@ -5,8 +5,9 @@ Deploys [HashiCorp Nomad](https://developer.hashicorp.com/nomad) jobs from a Pip
 - **Plan diff** before every deploy, in the log and on the build page
 - **Rollout monitoring** until Nomad reports the deployment healthy, also across a Jenkins restart
 - **The reason for a failure**: task events, the end of stderr, and why Nomad could not place a group
-- **Canaries**: test them in the pipeline, then promote or roll back
+- **Canaries**: test exactly them in the pipeline, then promote or roll back
 - **Batch jobs**: wait until a migration is done
+- **Cluster overview** in *Manage Jenkins*: status, load, and variables that every deployment gets
 
 It uses the Nomad HTTP API. No `nomad` binary is needed on the agent.
 (The [Nomad plugin](https://plugins.jenkins.io/nomad/) is something else: it runs Jenkins agents on Nomad.)
@@ -19,13 +20,14 @@ More screenshots: [details of all deployments](docs/nomad.png), [a failed deploy
 
 1. Create a *Secret text* credential with a Nomad ACL token (not needed without ACLs). The token needs the namespace
    capabilities `submit-job`, `read-job` and, to show the output of failed tasks, `read-logs`.
-2. Add the cluster in *Manage Jenkins » System » Nomad clusters*.
+2. Add the cluster in *Manage Jenkins » Nomad clusters » Configure*.
 
 With Configuration as Code:
 
 ```yaml
 unclassified:
   nomadDeploy:
+    showInMenu: true           # optional, see "Cluster overview"
     clusters:
       - name: "prod"
         address: "https://nomad.example.com:4646"
@@ -33,10 +35,54 @@ unclassified:
         namespace: "web"       # optional
         region: "eu"           # optional
         caCertificate: "..."   # optional, PEM
+        vars:                  # optional, for every deployment
+          - name: "spring_profile"
+            value: "prod"
 ```
 
 The agent that runs the step connects to Nomad, not the controller. The credentials are looked up in the context of
 the job, so a token stored in a folder limits the cluster to jobs in that folder.
+
+### Cluster overview
+
+*Manage Jenkins » Nomad clusters* shows for every cluster the version, the leader, the jobs and the load of the nodes:
+
+![Nomad clusters](docs/clusters.png)
+
+*Reserved* is what the running jobs asked for in `resources`. It decides whether Nomad can place another allocation.
+*Used* is what the whole machine really needs at the moment.
+
+*Configure » Show the status page in the Jenkins menu bar* adds a link to it. The page and the link are only visible to
+administrators.
+
+The controller reads this from Nomad, not an agent. With ACLs, the token also needs `node { policy = "read" }`, and the
+credential has to be a global one. Without that the page says what it cannot show; deployments still work.
+
+### Variables for every deployment
+
+Values that belong to an environment, such as a Spring profile, are set once at the cluster:
+
+![Cluster configuration](docs/configure.png)
+
+A job file only has to declare the variable:
+
+```hcl
+variable "spring_profile" { type = string }
+
+job "shop" {
+  # …
+      env {
+        SPRING_PROFILES_ACTIVE = var.spring_profile
+      }
+}
+```
+
+- Every `nomadDeploy` and `nomadPlan` on this cluster gets the variables. The log shows which ones were used.
+- Job files that do not declare a variable just do not get it. JSON job files have no variables.
+- `vars`, `varFiles` and `secretVars` of a step win over the cluster.
+- The values are visible in the build log. Do not put secrets there.
+- Several environments on one Nomad cluster: add it once per environment, each with its own name, namespace and
+  variables.
 
 ## Usage
 
@@ -55,19 +101,130 @@ pipeline {
 
 ### Test a canary, then promote it
 
-For a job with `canary` in its `update` block, `nomadDeploy` ends with the status `awaiting_promotion` as soon as the
-canaries are healthy:
+A canary is an instance of the new version that runs next to the old one. The pipeline tests this one instance while
+all users still get the old version. Only if the tests pass does Nomad replace the rest.
+
+| | Old instances | Canary |
+|---|---|---|
+| `nomadDeploy` | keep running, get all requests | starts, gets no requests from the load balancer |
+| Tests | keep running, get all requests | called directly by the pipeline |
+| `nomadPromote` | are replaced step by step | becomes a normal instance |
+| or `nomadRollback` | keep running | is stopped |
+
+#### 1. The job file: keep the canary out of the load balancer
+
+Nomad registers a canary in Consul with `canary_tags` instead of `tags`, and switches to `tags` on promotion.
+[Fabio](https://fabiolb.net) only routes to services with a `urlprefix-` tag. So a canary without this tag gets no
+requests from Fabio:
+
+```hcl
+job "shop" {
+  update {
+    canary       = 1       # one instance of the new version
+    max_parallel = 1       # after the promotion, replace one at a time
+    auto_promote = false   # the pipeline decides
+  }
+
+  group "web" {
+    count = 2
+
+    network {
+      port "http" {}       # the plugin returns the address of this port
+    }
+
+    service {
+      name        = "shop"
+      port        = "http"
+      tags        = ["urlprefix-shop.example.com/"]
+      canary_tags = ["canary"]
+
+      check {
+        type     = "http"
+        path     = "/actuator/health"
+        interval = "10s"
+        timeout  = "2s"
+      }
+    }
+    # task …
+  }
+}
+```
+
+Nomad counts the canary as healthy when this check passes. Only then does `nomadDeploy` return.
+
+To open the canary in a browser as well, give it its own host name in Fabio:
+`canary_tags = ["urlprefix-canary.shop.example.com/"]`.
+
+With other load balancers it works the same way if they select services by tag. For Traefik, for example, that means
+other `traefik.` tags in `canary_tags`.
+
+#### 2. The pipeline: test exactly the canary
+
+`nomadDeploy` ends with the status `awaiting_promotion` as soon as the canaries are healthy, and returns their
+addresses in `canaries`. This example tests with the [Apidog plugin](https://github.com/Borsty/jenkins-apidog):
 
 ```groovy
-def deployment = nomadDeploy jobFile: 'shop.nomad.hcl', cluster: 'prod', vars: [image: image]
-try {
-  sh './smoke-test.sh'
-} catch (e) {
-  nomadRollback jobId: deployment.jobId, cluster: 'prod'
-  throw e
+def shop
+
+pipeline {
+  agent any
+  tools { nodejs 'node22' }   // for the Apidog CLI
+  stages {
+    stage('Deploy canary') {
+      steps {
+        script {
+          shop = nomadDeploy jobFile: 'shop.nomad.hcl', cluster: 'production', vars: [image: "shop:${env.GIT_COMMIT}"]
+        }
+      }
+    }
+    stage('Test canary') {
+      when { expression { shop.status == 'awaiting_promotion' } }
+      steps {
+        script {
+          apidogRun suite: '981', project: '373200', environment: '521846',
+                    envVars: [baseUrl: "http://${shop.canaries[0].ports.http}"]
+        }
+      }
+      post {
+        unsuccessful {
+          nomadRollback jobId: shop.jobId, cluster: 'production'
+        }
+      }
+    }
+    stage('Promote') {
+      when { expression { shop.status == 'awaiting_promotion' } }
+      steps {
+        nomadPromote deploymentId: shop.deploymentId, cluster: 'production'
+      }
+    }
+  }
 }
-nomadPromote deploymentId: deployment.deploymentId, cluster: 'prod'
 ```
+
+In Apidog, the requests have to use `{{baseUrl}}` as their base URL. Any other test works too, for example
+`sh "./smoke-test.sh http://${shop.canaries[0].ports.http}"`.
+
+`canaries` is a list with one entry per healthy canary:
+
+```groovy
+[[allocation: '47c791c0-…', group: 'web', node: 'node-1', ports: [http: '10.0.0.5:21410']]]
+```
+
+`ports` has the labels of the `port` blocks in the `network` block of the group.
+
+#### 3. What to watch out for
+
+- **The first deployment has no canary.** Nomad has nothing to compare with, so the job starts directly, the status is
+  `successful` and `canaries` is empty. That is why the example has the two `when` conditions.
+- **Network:** the agent that runs the tests needs access to the dynamic ports of the Nomad nodes (by default 20000 to
+  32000).
+- **Only the load balancer is kept away.** The canary is registered under the same service name. Other services that
+  look up `shop` in Consul without a tag, for example as `shop.service.consul`, can reach it.
+- **The canary is a real instance.** It uses the real database, reads from queues and runs scheduled tasks. Database
+  changes have to work with the old and the new version at the same time.
+- **Keep `onFailure: 'failure'`** (the default) for the tests. An unstable build would go on to the promotion.
+- **Aborting the build** during the tests also rolls back. If Jenkins fails at this point, the canary waits; promote or
+  revert it in the Nomad UI.
 
 ### Steps
 
@@ -93,7 +250,7 @@ nomadPromote deploymentId: deployment.deploymentId, cluster: 'prod'
 | `detach` | deploy | Only register the job |
 
 All steps return a map with `status` (`successful`, `planned`, `awaiting_promotion`), `jobId`, `namespace`, `version`,
-`deploymentId`, `changed`, `changes`, `url` and `durationMillis`. A failed rollout fails the step.
+`deploymentId`, `changed`, `changes`, `canaries`, `url` and `durationMillis`. A failed rollout fails the step.
 
 ## Good to know
 

@@ -1,5 +1,6 @@
 unclassified:
   nomadDeploy:
+    showInMenu: true
     clusters:
       - name: "prod"
         address: "https://nomad.example.com:4646"

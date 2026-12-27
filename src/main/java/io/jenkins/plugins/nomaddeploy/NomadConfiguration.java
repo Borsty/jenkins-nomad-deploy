@@ -13,6 +13,7 @@ import org.kohsuke.stapler.DataBoundSetter;
 @Symbol("nomadDeploy")
 public class NomadConfiguration extends GlobalConfiguration {
     private List<NomadCluster> clusters = new ArrayList<>();
+    private boolean showInMenu;
 
     public NomadConfiguration() {
         load();
@@ -29,6 +30,16 @@ public class NomadConfiguration extends GlobalConfiguration {
     @DataBoundSetter
     public void setClusters(List<NomadCluster> clusters) {
         this.clusters = clusters == null ? new ArrayList<>() : new ArrayList<>(clusters);
+        save();
+    }
+
+    public boolean isShowInMenu() {
+        return showInMenu;
+    }
+
+    @DataBoundSetter
+    public void setShowInMenu(boolean showInMenu) {
+        this.showInMenu = showInMenu;
         save();
     }
 }

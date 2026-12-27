@@ -32,6 +32,7 @@ class ConfigurationTest {
     }
 
     private static void check() {
+        assertTrue(NomadConfiguration.get().isShowInMenu());
         NomadCluster c = NomadConfiguration.get().getClusters().get(0);
         assertEquals("prod", c.getName());
         assertEquals("https://nomad.example.com:4646", c.getAddress());

@@ -3,6 +3,7 @@ package io.jenkins.plugins.nomaddeploy;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.io.IOException;
 import java.io.PrintStream;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -20,6 +21,7 @@ class NomadSession {
     private final Map<String, String> secretVariables;
     private final PrintStream log;
     private String lastProgress = "";
+    private ArrayList<Map<String, Object>> canaries = new ArrayList<>();
 
     NomadSession(NomadStep step, StepContext context, NomadRecord record, RolloutState state) throws Exception {
         this.step = step;
@@ -60,6 +62,12 @@ class NomadSession {
 
     String mask(String text) {
         return Text.mask(text, secretVariables.values());
+    }
+
+    void setCanaries(ArrayList<Map<String, Object>> canaries) {
+        this.canaries = canaries;
+        canaries.forEach(canary -> logDetail(
+                "canary of group " + canary.get("group") + " on " + canary.get("node") + ": " + canary.get("ports")));
     }
 
     void selectJob(String jobId) {
@@ -104,6 +112,7 @@ class NomadSession {
         result.put("changes", record.getChanges().size());
         result.put("version", (int) state.version);
         result.put("deploymentId", state.deploymentId);
+        result.put("canaries", canaries);
         result.put("url", state.url);
         result.put("durationMillis", record.durationMillis());
         return result;
