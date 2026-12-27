@@ -1,0 +1,20 @@
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler">
+  <j:set var="clusters" value="${it.clusters}"/>
+  <j:if test="${!clusters.isEmpty()}">
+    <link rel="stylesheet" href="${resURL}/plugin/nomad-deploy/status.css" type="text/css"/>
+    <script src="${resURL}/plugin/nomad-deploy/live.js" type="text/javascript"/>
+    <section class="nomad-live">
+      <table class="jenkins-table jenkins-table--auto-width">
+        <thead>
+          <tr><th>Live on Nomad</th><th>Job</th><th>Version</th><th>Build</th><th>Status</th></tr>
+        </thead>
+        <j:forEach var="cluster" items="${clusters}">
+          <tbody class="nomad-live-cluster nomad-live-cluster--old" data-url="${rootURL}/${it.job.url}${it.urlName}/status" data-cluster="${cluster.name}">
+            <st:include page="rows.jelly" it="${cluster}"/>
+          </tbody>
+        </j:forEach>
+      </table>
+    </section>
+  </j:if>
+</j:jelly>

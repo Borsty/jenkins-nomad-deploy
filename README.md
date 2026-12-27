@@ -58,6 +58,27 @@ administrators.
 The controller reads this from Nomad, not an agent. With ACLs, the token also needs `node { policy = "read" }`, and the
 credential has to be a global one. Without that the page says what it cannot show; deployments still work.
 
+### What is live
+
+The page of a job or branch shows above its builds what runs right now on the clusters it deploys to:
+
+![Live on Nomad](docs/live.png)
+
+- **Version** is the tag of the image, or the version in Nomad for jobs without images.
+- **Build** is the one that deployed it, even if that was another branch. Rollbacks are recognized too, no matter if
+  the pipeline, Nomad or somebody in the Nomad UI did it. *No known build* means that the version did not come from
+  `nomadDeploy`.
+- **Newer commits** are in later builds of this branch, but not live yet.
+- **Status** has the running and the desired number of instances. It does not know about failing health checks in
+  Consul.
+
+The table is for information only and updates itself every 30 seconds. A Nomad job appears after its next `nomadDeploy`
+to a configured cluster; steps with `address` do not count.
+
+The controller asks Nomad, not an agent, with the global credential of the cluster. Everybody who may see the job sees
+the table. To hide it everywhere, turn off *Manage Jenkins » Nomad clusters » Configure » Show on the page of a job what
+runs on the clusters it deploys to* (`showOnJobPages: false` in JCasC).
+
 ### Variables for every deployment
 
 Values that belong to an environment, such as a Spring profile, are set once at the cluster:

@@ -120,10 +120,20 @@ class NomadClient {
     /** Allocations Nomad could not place yet. */
     int queuedAllocations(String jobId) throws IOException, InterruptedException {
         int queued = 0;
-        for (JsonNode group : get(jobPath(jobId) + "/summary").path("Summary")) {
+        for (JsonNode group : summary(jobId).path("Summary")) {
             queued += group.path("Queued").asInt();
         }
         return queued;
+    }
+
+    /** How many allocations of each group are in which state. */
+    JsonNode summary(String jobId) throws IOException, InterruptedException {
+        return get(jobPath(jobId) + "/summary");
+    }
+
+    /** Of any version of the job. */
+    JsonNode latestDeployment(String jobId) throws IOException, InterruptedException {
+        return get(jobPath(jobId) + "/deployment");
     }
 
     JsonNode job(String jobId) throws IOException, InterruptedException {

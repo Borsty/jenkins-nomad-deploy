@@ -69,6 +69,7 @@ public class NomadClusters extends ManagementLink {
         Object clusters = form.get("clusters"); // missing when the last cluster was removed
         getConfiguration().setClusters(req.bindJSONToList(NomadCluster.class, clusters));
         getConfiguration().setShowInMenu(form.optBoolean("showInMenu"));
+        getConfiguration().setShowOnJobPages(form.optBoolean("showOnJobPages"));
         return HttpResponses.redirectTo(".");
     }
 }

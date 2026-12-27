@@ -14,6 +14,7 @@ import org.kohsuke.stapler.DataBoundSetter;
 public class NomadConfiguration extends GlobalConfiguration {
     private List<NomadCluster> clusters = new ArrayList<>();
     private boolean showInMenu;
+    private boolean showOnJobPages = true;
 
     public NomadConfiguration() {
         load();
@@ -40,6 +41,17 @@ public class NomadConfiguration extends GlobalConfiguration {
     @DataBoundSetter
     public void setShowInMenu(boolean showInMenu) {
         this.showInMenu = showInMenu;
+        save();
+    }
+
+    public boolean isShowOnJobPages() {
+        return showOnJobPages;
+    }
+
+    /** What runs on the clusters a job deploys to, above its builds. */
+    @DataBoundSetter
+    public void setShowOnJobPages(boolean showOnJobPages) {
+        this.showOnJobPages = showOnJobPages;
         save();
     }
 }

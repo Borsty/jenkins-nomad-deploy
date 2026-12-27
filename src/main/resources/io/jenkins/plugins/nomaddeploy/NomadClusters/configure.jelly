@@ -7,6 +7,9 @@
       <f:entry field="showInMenu">
         <f:checkbox title="Show the status page in the Jenkins menu bar"/>
       </f:entry>
+      <f:entry field="showOnJobPages">
+        <f:checkbox title="Show on the page of a job what runs on the clusters it deploys to"/>
+      </f:entry>
       <f:entry field="clusters">
         <f:repeatableProperty field="clusters" header="Nomad cluster" add="Add cluster"/>
       </f:entry>

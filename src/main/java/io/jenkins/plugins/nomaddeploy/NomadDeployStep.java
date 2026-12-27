@@ -1,6 +1,8 @@
 package io.jenkins.plugins.nomaddeploy;
 
 import hudson.Extension;
+import hudson.model.Run;
+import java.io.IOException;
 import java.util.Optional;
 import org.kohsuke.stapler.DataBoundConstructor;
 import org.kohsuke.stapler.DataBoundSetter;
@@ -53,7 +55,27 @@ public class NomadDeployStep extends JobFileStep {
         session.state.promoteCanaries = promote;
         session.state.waitForCompletion = waitForCompletion;
         JobPlan.create(session, this).register();
+        if (getAddress() == null) {
+            remember(session);
+        }
         return detach ? Optional.of(NomadRecord.Status.SUCCESSFUL) : Optional.empty();
+    }
+
+    /** For the job page, which only knows configured clusters. */
+    private static void remember(NomadSession session) throws Exception {
+        Run<?, ?> run = session.context.get(Run.class);
+        Deployment.Target target =
+                new Deployment.Target(session.record.getCluster(), session.state.namespace, session.state.jobId);
+        try {
+            DeploymentHistory.get()
+                    .add(new Deployment(
+                            target,
+                            session.client.job(session.state.jobId),
+                            run.getParent().getFullName(),
+                            run.getNumber()));
+        } catch (IOException e) {
+            session.log("The job page will not show this deployment: " + e.getMessage());
+        }
     }
 
     @Extension

@@ -1,0 +1,35 @@
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:l="/lib/layout">
+  <l:ajax>
+    <j:forEach var="row" items="${it.rows}" varStatus="loop">
+      <tr>
+        <td><j:if test="${loop.first}">${it.name}</j:if></td>
+        <td><j:choose>
+          <j:when test="${row.url != null}"><a href="${row.url}" target="_blank" rel="noopener noreferrer">${row.nomadJob}</a></j:when>
+          <j:otherwise>${row.nomadJob}</j:otherwise>
+        </j:choose></td>
+        <j:choose>
+          <j:when test="${row.known}">
+            <td>${row.release}</td>
+            <td>
+              <j:if test="${row.withOrigin}">
+                <j:choose>
+                  <j:when test="${row.buildUrl != null}"><a href="${rootURL}/${row.buildUrl}">${row.buildName}</a></j:when>
+                  <j:otherwise>${row.buildName}</j:otherwise>
+                </j:choose>
+                <span class="nomad-secondary" title="${row.time}">${' '}${row.age}</span>
+              </j:if>
+              <j:if test="${row.withoutOrigin}"><span class="nomad-secondary">No known build</span></j:if>
+              <j:if test="${!row.note.isEmpty()}"><span class="nomad-secondary">${' · '}${row.note}</span></j:if>
+            </td>
+            <td class="nomad-status-label"><l:icon src="${row.icon}" class="icon-sm" tooltip="${row.status}"/><j:if test="${!row.unremarkable}">${' '}${row.status}</j:if>${' '}<span class="nomad-secondary">${row.instances}</span></td>
+          </j:when>
+          <j:otherwise><td></td><td></td><td class="nomad-secondary">Asking Nomad…</td></j:otherwise>
+        </j:choose>
+      </tr>
+    </j:forEach>
+    <j:forEach var="error" items="${it.errors}">
+      <tr><td></td><td colspan="4" class="nomad-secondary">${error}</td></tr>
+    </j:forEach>
+  </l:ajax>
+</j:jelly>

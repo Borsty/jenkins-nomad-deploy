@@ -86,3 +86,25 @@
   background: color-mix(in srgb, var(--warning-color) 20%, transparent);
   fill: var(--warning-color);
 }
+
+.nomad-live {
+  margin-bottom: 1rem;
+  overflow-x: auto;
+}
+
+.nomad-live .jenkins-table {
+  margin-bottom: 0;
+  font-size: 0.8125rem;
+}
+
+.nomad-live .jenkins-table th,
+.nomad-live .jenkins-table td {
+  height: auto;
+  padding: 0.25rem 1.25rem 0.25rem 0.75rem;
+  white-space: nowrap;
+}
+
+/* From the last visit, until Nomad answers */
+.nomad-live-cluster--old {
+  opacity: 0.6;
+}
