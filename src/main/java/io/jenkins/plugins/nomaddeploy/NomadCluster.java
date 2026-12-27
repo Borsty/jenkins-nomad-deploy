@@ -11,6 +11,7 @@ import hudson.model.Descriptor;
 import hudson.security.ACL;
 import hudson.util.FormValidation;
 import hudson.util.ListBoxModel;
+import hudson.util.Secret;
 import java.io.IOException;
 import java.net.URI;
 import java.util.List;
@@ -140,7 +141,7 @@ public class NomadCluster extends AbstractDescribableImpl<NomadCluster> {
             if (!isHttpUrl(address.trim())) {
                 return FormValidation.error("The address is not an http(s) URL");
             }
-            String token = null;
+            Secret token = null;
             if (Util.fixEmpty(credentialsId) != null) {
                 StringCredentials credentials = CredentialsMatchers.firstOrNull(
                         CredentialsProvider.lookupCredentialsInItemGroup(
@@ -152,7 +153,7 @@ public class NomadCluster extends AbstractDescribableImpl<NomadCluster> {
                 if (credentials == null) {
                     return FormValidation.error("No secret text credentials with this ID");
                 }
-                token = credentials.getSecret().getPlainText();
+                token = credentials.getSecret();
             }
             NomadCluster cluster = new NomadCluster("test", address);
             cluster.setNamespace(namespace);

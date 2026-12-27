@@ -1,6 +1,7 @@
 package io.jenkins.plugins.nomaddeploy;
 
 import hudson.remoting.VirtualChannel;
+import hudson.util.Secret;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
@@ -26,12 +27,12 @@ class HttpCall extends MasterToSlaveFileCallable<HttpCall.Response> {
     private static final int MAX_BODY = 32 * 1024 * 1024;
 
     private final String url;
-    private final String token;
+    private final Secret token;
     private final String caCertificate;
     private final String body;
 
     /** @param body JSON for a POST, {@code null} for a GET */
-    HttpCall(String url, String token, String caCertificate, String body) {
+    HttpCall(String url, Secret token, String caCertificate, String body) {
         this.url = url;
         this.token = token;
         this.caCertificate = caCertificate;
@@ -46,7 +47,7 @@ class HttpCall extends MasterToSlaveFileCallable<HttpCall.Response> {
     Response send() throws IOException {
         HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(30));
         if (token != null) {
-            request.header("X-Nomad-Token", token);
+            request.header("X-Nomad-Token", token.getPlainText());
         }
         if (body != null) {
             request.header("Content-Type", "application/json")
@@ -73,6 +74,8 @@ class HttpCall extends MasterToSlaveFileCallable<HttpCall.Response> {
         }
     }
 
+    /** Verifies certificates and host names as usual, only against the given CA. */
+    @SuppressWarnings("lgtm[jenkins/unsafe-calls]")
     private static SSLContext trusting(String pem) throws IOException {
         try {
             KeyStore store = KeyStore.getInstance(KeyStore.getDefaultType());

@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import hudson.AbortException;
+import hudson.util.Secret;
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -21,11 +22,11 @@ class NomadClient {
     private final Transport transport;
     private final NomadCluster cluster;
     private final String address;
-    private final String token;
+    private final Secret token;
     private String namespace;
 
     /** @param token ACL token, {@code null} for a cluster without ACLs */
-    NomadClient(Transport transport, NomadCluster cluster, String token) {
+    NomadClient(Transport transport, NomadCluster cluster, Secret token) {
         this.transport = transport;
         this.cluster = cluster;
         this.token = token;

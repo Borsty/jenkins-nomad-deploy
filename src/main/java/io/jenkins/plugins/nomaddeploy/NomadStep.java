@@ -9,6 +9,7 @@ import hudson.model.Item;
 import hudson.model.Run;
 import hudson.model.TaskListener;
 import hudson.util.ListBoxModel;
+import hudson.util.Secret;
 import java.io.IOException;
 import java.io.Serializable;
 import java.util.List;
@@ -132,9 +133,9 @@ public abstract class NomadStep extends Step implements Serializable {
 
     NomadClient createClient(StepContext context) throws Exception {
         NomadCluster target = resolve();
-        String token = target.getCredentialsId() == null
+        Secret token = target.getCredentialsId() == null
                 ? null
-                : secret(context.get(Run.class), target.getCredentialsId(), target.getAddress());
+                : Secret.fromString(secret(context.get(Run.class), target.getCredentialsId(), target.getAddress()));
         NomadClient client = new NomadClient(call -> sendFromAgent(context, call), target, token);
         if (namespace != null) {
             client.setNamespace(namespace);
