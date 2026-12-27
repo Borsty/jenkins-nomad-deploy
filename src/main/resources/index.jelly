@@ -1,0 +1,4 @@
+<?jelly escape-by-default='true'?>
+<div>
+    Deploys HashiCorp Nomad jobs from Pipeline: plan diff, rollout monitoring, canary promotion and rollback.
+</div>

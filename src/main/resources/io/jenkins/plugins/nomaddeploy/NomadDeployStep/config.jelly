@@ -1,0 +1,33 @@
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:f="/lib/form" xmlns:l="/lib/layout" xmlns:st="jelly:stapler">
+  <f:entry title="Job file" field="jobFile">
+    <f:textbox placeholder="deploy/app.nomad.hcl"/>
+  </f:entry>
+  <f:entry title="Cluster" field="cluster">
+    <f:select/>
+  </f:entry>
+  <f:entry title="Namespace" field="namespace">
+    <f:textbox/>
+  </f:entry>
+  <f:description>Variables are easiest to write in the script: <code>vars: [image: "app:1.2"]</code></f:description>
+  <f:entry field="promote">
+    <f:checkbox title="Promote healthy canaries automatically"/>
+  </f:entry>
+  <f:entry field="waitForCompletion">
+    <f:checkbox title="Batch jobs: wait until they are done"/>
+  </f:entry>
+  <f:entry field="detach">
+    <f:checkbox title="Only register the job, do not wait"/>
+  </f:entry>
+  <f:advanced>
+    <f:entry title="Address" field="address">
+      <f:textbox/>
+    </f:entry>
+    <f:entry title="Credentials ID" field="credentialsId">
+      <f:textbox/>
+    </f:entry>
+    <f:entry title="Timeout (minutes)" field="timeoutMinutes">
+      <f:number default="30"/>
+    </f:entry>
+  </f:advanced>
+</j:jelly>

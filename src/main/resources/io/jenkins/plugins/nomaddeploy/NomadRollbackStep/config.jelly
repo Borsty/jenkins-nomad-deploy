@@ -1,0 +1,26 @@
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:f="/lib/form" xmlns:l="/lib/layout" xmlns:st="jelly:stapler">
+  <f:entry title="Job ID" field="jobId">
+    <f:textbox/>
+  </f:entry>
+  <f:entry title="Version" field="version">
+    <f:number/>
+  </f:entry>
+  <f:entry title="Cluster" field="cluster">
+    <f:select/>
+  </f:entry>
+  <f:entry title="Namespace" field="namespace">
+    <f:textbox/>
+  </f:entry>
+  <f:advanced>
+    <f:entry title="Address" field="address">
+      <f:textbox/>
+    </f:entry>
+    <f:entry title="Credentials ID" field="credentialsId">
+      <f:textbox/>
+    </f:entry>
+    <f:entry title="Timeout (minutes)" field="timeoutMinutes">
+      <f:number default="30"/>
+    </f:entry>
+  </f:advanced>
+</j:jelly>

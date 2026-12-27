@@ -1,0 +1,10 @@
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:f="/lib/form" xmlns:l="/lib/layout" xmlns:st="jelly:stapler">
+  <t:summary xmlns:t="/lib/hudson" icon="symbol-paper-plane-outline" href="nomad-deploy">
+    Nomad
+    <st:include page="table.jelly"/>
+    <j:forEach var="r" items="${it.records}">
+      <j:if test="${r.status.name()=='FAILED'}"><div class="jenkins-alert jenkins-alert-danger">${r.jobId}: ${r.message}</div></j:if>
+    </j:forEach>
+  </t:summary>
+</j:jelly>

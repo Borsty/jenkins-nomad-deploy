@@ -1,0 +1,25 @@
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:f="/lib/form" xmlns:l="/lib/layout" xmlns:st="jelly:stapler">
+  <f:entry title="Name" field="name">
+    <f:textbox/>
+  </f:entry>
+  <f:entry title="Address" field="address">
+    <f:textbox placeholder="https://nomad.example.com:4646"/>
+  </f:entry>
+  <f:entry title="ACL token" field="credentialsId">
+    <f:select/>
+  </f:entry>
+  <f:advanced>
+    <f:entry title="Default namespace" field="namespace">
+      <f:textbox placeholder="default"/>
+    </f:entry>
+    <f:entry title="Region" field="region">
+      <f:textbox/>
+    </f:entry>
+    <f:entry title="CA certificate (PEM)" field="caCertificate">
+      <f:textarea/>
+    </f:entry>
+  </f:advanced>
+  <f:validateButton title="Test connection" method="testConnection" with="address,credentialsId,namespace,region,caCertificate"/>
+  <f:repeatableDeleteButton/>
+</j:jelly>

@@ -1,0 +1,49 @@
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:f="/lib/form" xmlns:l="/lib/layout" xmlns:st="jelly:stapler">
+  <l:layout title="Nomad – ${it.run.fullDisplayName}">
+    <st:include page="sidepanel.jelly" it="${it.run}" optional="true"/>
+    <l:main-panel>
+      <l:app-bar title="Nomad"/>
+      <st:include page="table.jelly"/>
+      <j:forEach var="r" items="${it.records}">
+        <section class="jenkins-section">
+        <h2 class="jenkins-section__title">${r.jobId} version ${r.version} (${r.action})</h2>
+        <j:if test="${r.message != null}"><p>${r.message}</p></j:if>
+        <j:forEach var="p" items="${r.placementFailures}"><p class="warning">${p}</p></j:forEach>
+        <j:if test="${!r.groups.isEmpty()}">
+          <table class="jenkins-table jenkins-table--auto-width">
+            <thead><tr><th>Group</th><th>Desired</th><th>Healthy</th><th>Unhealthy</th><th>Canaries</th></tr></thead>
+            <tbody>
+              <j:forEach var="g" items="${r.groups}">
+                <tr><td>${g.name}</td><td>${g.desired}</td><td>${g.healthy}</td><td>${g.unhealthy}</td><td>${g.canaryText}</td></tr>
+              </j:forEach>
+            </tbody>
+          </table>
+        </j:if>
+        <j:if test="${r.planned}">
+          <h3>Plan</h3>
+          <j:choose>
+            <j:when test="${r.newJob}"><p>New job</p></j:when>
+            <j:when test="${r.changes.isEmpty()}"><p>No changes</p></j:when>
+            <j:otherwise>
+              <table class="jenkins-table">
+                <thead><tr><th></th><th>Field</th><th>Before</th><th>After</th></tr></thead>
+                <tbody>
+                  <j:forEach var="c" items="${r.changes}">
+                    <tr><td>${c.symbol}</td><td>${c.path}</td><td><code>${c.oldValue}</code></td><td><code>${c.newValue}</code></td></tr>
+                  </j:forEach>
+                </tbody>
+              </table>
+            </j:otherwise>
+          </j:choose>
+        </j:if>
+        <j:forEach var="p" items="${r.failedTasks}">
+          <h3>Task ${p.name}, allocation ${p.allocation}</h3>
+          <pre>${p.events}</pre>
+          <j:if test="${!p.stderr.isEmpty()}"><p>End of stderr:</p><pre>${p.stderr}</pre></j:if>
+        </j:forEach>
+        </section>
+      </j:forEach>
+    </l:main-panel>
+  </l:layout>
+</j:jelly>

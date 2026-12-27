@@ -1,0 +1,7 @@
+unclassified:
+  nomadDeploy:
+    clusters:
+      - name: "prod"
+        address: "https://nomad.example.com:4646"
+        credentialsId: "nomad-prod"
+        namespace: "web"
